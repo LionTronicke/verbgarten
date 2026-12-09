@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0d1612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Verbgarten">
+<title>Verbgarten · Französisch</title>
+<meta name="claude:search" content="Französisch-Lern-App mit vier Bereichen: ein Satz-Übersetzer, dessen Satzteile farbig markiert und austauschbar sind, mit einem Auswahlrad für Personen (senkrecht) und Zeiten (waagrecht); Sprachbäume nach der Verb-Seed-Methode; eine Sammlung eigener Sätze mit Lernkarten; und zweisprachige Lesetexte, links Französisch, rechts Deutsch. Grüne Garten-Optik, Grammatik in Farben.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, präzise, wie ein gut gemachtes Lehrbuch – ruhig, aber lebendig.
+   IDEA: ein Gemüsegarten aus Verben: Saatgut (Verb-Seeds), Beete (Zeiten), Äste (Vokabeln).
+   PICTURE: der Satz selbst in Grammatikfarben + Zeit-Rad am Wort; im Garten echte gezeichnete Bäume.
+   COLOUR and TYPE: tiefes Waldgrün als Feld, weißer Grund, Rollenfarben als Akzent; Literata für Sätze, Figtree für UI.
+   LAYOUT: grüne Kopfleiste über volle Breite, Inhalt bis 1240px, Werkzeug oben, Erklärung darunter. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1612);--bg2:light-dark(#f3f6f2,#14201a);--bg3:light-dark(#e7eee6,#1c2b23);
+--ink:light-dark(#14211b,#e8f0ea);--ink2:light-dark(#4d5e55,#a9bab0);--line:light-dark(#d5dfd6,#2a3a31);
+--field:light-dark(#173d2e,#0f2a1f);--field2:light-dark(#215a43,#1b4a37);--leaf:light-dark(#2f8a5c,#58c48c);
+--acc:light-dark(#e0483a,#ff7466);
+--c-subj:light-dark(#1d5fd6,#80aaff);--c-verb:light-dark(#d0263f,#ff7d90);--c-obj:light-dark(#12804d,#5ed59a);
+--c-det:light-dark(#a35f00,#ffb347);--c-prep:light-dark(#7139c8,#bd97ff);--c-adv:light-dark(#08788a,#4fd3e3);
+--c-qw:light-dark(#b8187a,#ff74c4);--c-neg:light-dark(#5d6762,#b5c0ba);
+--r:14px;--sh:0 1px 2px rgb(0 0 0/.06),0 6px 22px -10px rgb(0 0 0/.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+/* Kopf */
+header{background:var(--field);color:#eaf6ee;position:sticky;top:0;z-index:20}
+.hd{display:flex;align-items:center;gap:18px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em;color:inherit;text-decoration:none}
+.logo small{font-weight:500;opacity:.7;font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{color:#d5eadc;text-decoration:none;padding:9px 14px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover{background:rgb(255 255 255/.08)}
+nav a[aria-current=page]{background:#eaf6ee;color:var(--field)}
+.pill{font-size:13px;padding:4px 10px;border-radius:999px;background:rgb(255 255 255/.1);color:#cfe7d8;white-space:nowrap}
+.pill.on{background:#3fae74;color:#06210f}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:42px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--leaf)}
+.btn.pri{background:var(--field2);border-color:var(--field2);color:#fff}
+.btn.pri:hover{background:var(--field)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+header .btn{background:transparent;color:#eaf6ee;border-color:rgb(255 255 255/.25)}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.view{display:none;padding-block:28px 64px}.view.on{display:block}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;margin:0 0 6px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px}
+.lede{color:var(--ink2);margin:0 0 22px;max-width:70ch}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.muted{color:var(--ink2)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:7px 12px;min-height:38px;font-weight:600;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--field2);color:#fff}
+.chip{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;font-weight:500}
+.chip:hover{border-color:var(--leaf)}
+.chip[aria-pressed=true]{background:var(--field2);color:#fff;border-color:var(--field2)}
+input[type=text],input[type=search],input[type=password],textarea,select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:60px}
+label.tg{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer;min-height:38px}
+label.tg input{width:18px;height:18px;accent-color:var(--field2)}
+/* Tokens / Rollen */
+.sent{font-family:Literata,Georgia,serif;font-size:clamp(22px,2.6vw,32px);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.sent.de{font-size:clamp(17px,1.8vw,21px);color:var(--ink2)}
+.tk{--c:var(--ink);color:var(--c);border:0;background:transparent;padding:0 2px 1px;border-radius:6px;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--c) 45%,transparent);font:inherit;line-height:1.25;position:relative}
+button.tk:hover,.tk.sel{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tk.sel{box-shadow:inset 0 -3px 0 var(--c)}
+.tk.ap{margin-right:-11px}
+.r-subj,.r-refl{--c:var(--c-subj)}.r-fin,.r-aux,.r-vf,.r-vf2{--c:var(--c-verb)}.r-obj,.r-noun{--c:var(--c-obj)}
+.r-det{--c:var(--c-det)}.r-prep{--c:var(--c-prep)}.r-adv{--c:var(--c-adv)}.r-qw,.r-q{--c:var(--c-qw)}.r-neg{--c:var(--c-neg)}
+.r-conj{--c:var(--acc)}
+.r-p{--c:var(--ink2);box-shadow:none;margin-left:-10px}
+.tk b.agr{color:var(--acc);font-weight:800}
+.tk[data-x]::after{content:attr(data-x);position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font:600 11px/1 Figtree,sans-serif;background:var(--ink);color:var(--bg);padding:4px 6px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.tk[data-x]:hover::after{opacity:1}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+/* Übersetzer */
+.tr-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.inbox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.result{display:grid;gap:4px}
+.result .big{font-family:Literata,Georgia,serif;font-size:clamp(20px,2.2vw,26px)}
+.stage{background:var(--bg2);border-radius:var(--r);padding:22px clamp(16px,3vw,30px);display:grid;gap:14px;border:1px solid var(--line)}
+.ctrl{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+.editor{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:12px}
+.editor .chips{display:flex;flex-wrap:wrap;gap:6px}
+.editor h3{display:flex;align-items:center;gap:8px}
+.editor h3 i{font-style:normal;width:10px;height:10px;border-radius:3px;background:var(--c)}
+/* Zeit-Rad */
+.stage{position:relative}
+.wheel{position:absolute;z-index:30;width:min(560px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 26px 60px -18px rgb(0 0 0/.55);padding:12px 12px 10px;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.wheel::before{content:"";position:absolute;top:-8px;left:var(--ax,40px);width:14px;height:14px;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.wh-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink2)}
+.wh-top .nm{text-align:center;color:var(--ink);font-size:15px;line-height:1.15}.wh-top .nm small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.wh-top button{border:0;background:transparent;color:var(--ink2);font-weight:700;font-size:12px;padding:6px;min-height:36px;border-radius:8px}
+.wh-top button:hover{background:var(--bg2);color:var(--ink)}
+.wh-top .r{text-align:right}
+.wh-dots{display:flex;gap:5px;justify-content:center;align-items:center;margin:4px 0 6px}
+.wh-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s,background .2s;cursor:pointer}
+.wh-dots i.on{background:var(--acc);width:20px}
+.wh-dots .now{width:2px;height:12px;background:var(--ink2);margin:0 3px;border-radius:1px}
+.wh-body{position:relative;height:236px;overflow:hidden;perspective:800px;cursor:grab;-webkit-mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent);mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
+.wh-body:active{cursor:grabbing}
+.wh-band{position:absolute;left:4px;right:4px;top:50%;height:48px;transform:translateY(-50%);background:var(--bg3);border-radius:12px;border:1px solid var(--line)}
+.wh-rows{position:absolute;inset:0;transition:transform .22s ease-out}
+.wh-row{position:absolute;left:0;right:0;top:50%;height:48px;margin-top:-24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center}
+.wh-c{text-align:center;font-family:Literata,serif;font-size:13px;color:var(--ink2);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;line-height:1.2}
+.wh-c.l{transform:perspective(300px) rotateY(28deg);opacity:.55}.wh-c.r{transform:perspective(300px) rotateY(-28deg);opacity:.55}
+.wh-c.m{font-size:16px;color:var(--ink);font-weight:600}
+.wh-row.cur .wh-c.m{font-size:21px;color:var(--c-verb);font-weight:700}
+.wh-c b.agr{color:var(--acc)}
+.wh-p{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:700 11px Figtree,sans-serif;color:var(--c-subj);pointer-events:none}
+.wh-de{text-align:center;color:var(--ink2);font-size:14px;min-height:22px;margin-top:4px}
+.wh-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.wh-hint{font-size:12px;color:var(--ink2);text-align:center;margin-top:6px}
+/* Bäume */
+.tree-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.garden{background:var(--field);border-radius:var(--r);padding:14px 14px 6px;color:#dff0e5;overflow-x:auto}
+.garden-grid{display:grid;grid-template-columns:118px repeat(var(--n),82px);gap:4px 6px;min-width:max-content}
+.garden .rl{font-weight:700;font-size:13px;display:flex;align-items:center;color:#bfe0cb;position:sticky;left:-14px;background:var(--field);z-index:1;padding-left:4px}
+.garden .sd{font-size:12px;text-align:center;color:#a7cdb5;font-weight:600;padding-bottom:2px}
+.sapling{border:0;background:rgb(255 255 255/.04);border-radius:10px;padding:4px 2px 6px;color:#eaf6ee;display:grid;justify-items:center;gap:2px;min-height:76px}
+.sapling svg{width:40px;height:40px}
+.sapling span{font-family:Literata,serif;font-size:12px;line-height:1.15;text-align:center}
+.sapling:hover{background:rgb(255 255 255/.1)}
+.sapling.on{background:#eaf6ee;color:var(--field)}
+.bigtree{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+.fig{position:relative;min-height:440px;background:radial-gradient(circle at 50% 55%,var(--bg2),var(--bg) 70%);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leaf{cursor:pointer}
+.leaf rect{fill:var(--bg);stroke:var(--leaf);stroke-width:1.5}
+.leaf:hover rect,.leaf.on rect{fill:var(--leaf)}
+.leaf:hover text,.leaf.on text{fill:#fff}
+.leaf text.f{font:600 14px Literata,serif;fill:var(--ink)}
+.leaf text.d{font:500 11px Figtree,sans-serif;fill:var(--ink2)}
+.branch{fill:none;stroke:light-dark(#2d6b4f,#4fa77a);stroke-linecap:round}
+.cell b.agr{color:var(--acc)}.cell.on b.agr{color:#ffd2cc}
+.grow .branch{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:grow .9s ease-out forwards}
+@keyframes grow{to{stroke-dashoffset:0}}
+.seedlbl{font:700 17px Literata,serif;fill:#fff}
+.seedlbl2{font:500 12px Figtree,sans-serif;fill:#cfe7d8}
+.detail{display:grid;gap:12px}
+.answer{border-left:3px solid var(--leaf);padding-left:12px}
+/* Sätze */
+.ph-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
+.plist{display:grid;gap:8px}
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.pitem .f{font-family:Literata,serif;font-size:18px;font-weight:600}
+.pitem .d{color:var(--ink2);font-size:15px}
+.pitem .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:12px;font-weight:700;color:var(--field2);background:var(--bg3);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.cnt{font-size:12px;font-weight:700;color:var(--acc)}
+.flash{min-height:260px;display:grid;place-items:center;text-align:center;gap:10px;padding:30px;cursor:pointer;background:var(--bg2)}
+.flash .q{font-size:clamp(22px,3vw,32px);font-weight:700}
+.flash .a{font-family:Literata,serif;font-size:clamp(22px,3vw,32px);color:var(--c-verb)}
+details.sec>summary{cursor:pointer;font-weight:700;font-size:18px;padding:8px 0;list-style:none}
+details.sec>summary::before{content:"▸ ";color:var(--leaf)}details.sec[open]>summary::before{content:"▾ "}
+/* Lesen */
+.rd-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
+.lib{display:grid;gap:14px;position:sticky;top:84px}
+.lib h3{font-size:13px;color:var(--ink2);margin:4px 0}
+.lib button.t{display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:8px 10px;min-height:44px}
+.lib button.t:hover{background:var(--bg2)}
+.lib button.t[aria-current=true]{background:var(--bg3);border-color:var(--line)}
+.lib button.t b{display:block;font-weight:700}
+.lib button.t span{font-size:13px;color:var(--ink2)}
+.lvl{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-right:6px;color:#fff;vertical-align:1px}
+.lvl.leicht{background:#3c9a65}.lvl.mittel{background:#c7832a}.lvl.fortgeschritten{background:#b8414b}
+.par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.par .h{font-weight:800;font-size:13px;color:var(--ink2);padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.par .s{padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.par .s.fr{font-family:Literata,serif;font-size:18px;line-height:1.6;border-right:1px solid var(--line)}
+.par .s.de{font-size:16px;line-height:1.6;color:var(--ink2)}
+.par .s.on{background:color-mix(in srgb,var(--leaf) 13%,transparent)}
+.par .s.de.hid{filter:blur(6px)}.par .s.de.hid.on{filter:none}
+.w{border-radius:4px;padding:0 1px;cursor:pointer}
+.w:hover{background:var(--bg3)}
+.w.hl{background:color-mix(in srgb,var(--c-det) 30%,transparent);color:var(--ink)}
+.pop{position:sticky;bottom:12px;margin-top:14px;display:none;z-index:5}
+.pop.on{display:block}
+.pop .card{display:grid;gap:8px;border-color:var(--leaf)}
+.pop .pair{font-family:Literata,serif;font-size:20px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.modal .card{width:min(560px,100%);display:grid;gap:12px;max-height:90vh;overflow:auto}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:60;max-width:90vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--ink2);text-align:center}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:900px){.bigtree{grid-template-columns:minmax(0,1fr)}.rd-layout{grid-template-columns:minmax(0,1fr)}.lib{position:static}}
+@media(max-width:600px){.inbox{grid-template-columns:minmax(0,1fr)}.par{grid-template-columns:minmax(0,1fr)}.par .s.fr{border-right:0;border-bottom:0}.par .h.de{display:none}.ph-tools{grid-template-columns:minmax(0,1fr)}.pitem{grid-template-columns:minmax(0,1fr)}.pitem .acts{justify-content:flex-start}.fig{min-height:380px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.wh-rows{transition:none}}
+</style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+</head>
+<body>
+<header><div class="wrap hd">
+  <a class="logo" href="#uebersetzer"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="12" r="10" fill="#3fae74"/><circle cx="11" cy="10" r="5" fill="#58c48c"/><rect x="14.5" y="16" width="3" height="13" rx="1.5" fill="#c9a36b"/><circle cx="16" cy="12" r="3" fill="#eaf6ee"/></svg>Verbgarten <small>Français</small></a>
+  <nav aria-label="Bereiche">
+    <a href="#uebersetzer">Übersetzer</a><a href="#baeume">Sprachbäume</a><a href="#saetze">Meine Sätze</a><a href="#lesen">Lesen</a>
+  </nav>
+  <span class="pill" id="status">Lade …</span>
+  <button class="btn sm" id="settings" type="button">Einstellungen</button>
+  <button class="btn sm" id="install" hidden>Als App installieren</button>
+</div></header>
+
+<main>
+<!-- 1 · Übersetzer -->
+<section class="view wrap" id="v-uebersetzer">
+  <h1>Satz-Übersetzer</h1>
+  <p class="lede">Tippe einen Satz auf Deutsch oder Französisch. Jeder Satzteil ist farbig und anklickbar: Tausche Subjekt, Verb oder Nomen aus und sieh sofort, wie sich Verbform, Artikel und Angleichung ändern. Klick auf <b>Subjekt oder Verb</b> öffnet das Zeit-Rad: nach oben/unten scrollen wechselt die Person, nach links/rechts wischen die Zeit – Vergangenheit ← Jetzt → Zukunft.</p>
+  <div class="tr-grid">
+    <div class="card">
+      <form class="inbox" id="tr-form">
+        <textarea id="tr-in" rows="2" placeholder="z. B. Ich gehe in die Universität" aria-label="Satz zum Übersetzen"></textarea>
+        <button class="btn pri" id="tr-go" type="submit">Übersetzen</button>
+      </form>
+      <div class="row small" style="margin-top:10px" id="tr-ex"></div>
+      <div class="result" id="tr-res" style="margin-top:14px" hidden></div>
+    </div>
+    <div class="stage" id="stage"></div>
+</div>
+  </div>
+</section>
+
+<!-- 2 · Sprachbäume -->
+<section class="view wrap" id="v-baeume">
+  <h1>Sprachbäume</h1>
+  <p class="lede">Jeder Gedanke hat einen Verb-Seed. Aus dem Seed wachsen Vokabel-Äste. Der Garten hat drei Beete: Vergangenheit, Gegenwart, Zukunft. Modus <b>1</b> = Aussage, <b>2</b> = Ja/Nein-Frage, <b>3</b> = offene Frage – die Antwort kommt immer zurück zu 1.</p>
+  <div class="tree-layout">
+    <div class="garden" id="garden"></div>
+    <div class="card ctrl" id="tree-ctrl"></div>
+    <div class="bigtree">
+      <div class="fig" id="tree-fig"><svg id="tree-svg" role="img" aria-label="Verbbaum"></svg></div>
+      <div class="detail" id="tree-detail"></div>
+    </div>
+    <div class="card" id="bridge"></div>
+  </div>
+</section>
+
+<!-- 3 · Meine Sätze -->
+<section class="view wrap" id="v-saetze">
+  <h1>Meine Sätze</h1>
+  <p class="lede">Deine Sammlung: gespeicherte Sätze aus Übersetzer, Bäumen und Texten, nach Themen sortiert. „Oft übersetzt“ füllt sich automatisch mit dem, was du im Übersetzer eingibst.</p>
+  <div class="ph-tools">
+    <input type="search" id="ph-q" placeholder="Suchen (Deutsch oder Französisch)" aria-label="Sätze durchsuchen">
+    <div class="row"><button class="btn" id="ph-add">Satz hinzufügen</button><button class="btn pri" id="ph-flash">Lernkarten</button></div>
+  </div>
+  <div class="row" id="ph-cats" style="margin-bottom:16px"></div>
+  <div id="ph-body"></div>
+</section>
+
+<!-- 4 · Lesen -->
+<section class="view wrap" id="v-lesen">
+  <h1>Lesen: Französisch ↔ Deutsch</h1>
+  <p class="lede">Links Französisch, rechts Deutsch, Satz für Satz nebeneinander. Klick auf einen Satz markiert beide Seiten, Klick auf ein Wort zeigt die passende Übersetzung.</p>
+  <div class="rd-layout">
+    <aside class="lib" id="lib"></aside>
+    <div><div id="reader"></div><div class="pop" id="pop"></div></div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="modal-c"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
