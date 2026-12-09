@@ -644,41 +644,170 @@ function phraseHTML(p, t) {
   return c.frT.filter(x => x.r !== 'p').map((x, k) => { const w = k === 0 ? VG.cap(x.w) : x.w; return x.suf ? esc(w.slice(0, w.length - x.suf.length)) + '<b class="agr">' + esc(x.suf) + '</b>' : esc(w); }).join(' ').replace(/&#39; /g, '&#39;');
 }
 function tIndex() { const i = COLS.indexOf(F.tense); return i < 0 ? 3 : i; }
-function renderWheel(dir) {
+
+/* Auswahlrad wie der iPhone-Wecker: Inhalt folgt dem Finger, läuft mit Schwung aus und rastet weich ein.
+   y = Person (0–7), x = Zeit (Spalte). Positionen sind Kommazahlen, eingerastet wird auf ganze Zahlen. */
+const PK = { y: 0, x: 0, anim: { y: null, x: null }, raf: 0, cells: [], rowH: 44, colW: 220, cols: COLS, i: -1, j: -1 };
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const pkMax = ax => ax === 'y' ? 7 : PK.cols.length - 1;
+const rubber = (v, hi) => v < 0 ? v * .3 : v > hi ? hi + (v - hi) * .3 : v;
+function renderWheel() {
   if (!WH.open) return;
-  const p = F.subj.p, ti = tIndex(), inMood = !COLS.includes(F.tense);
-  const T = ALLT.find(x => x.id === F.tense);
-  const prevT = inMood ? COLS[3] : COLS[ti - 1], nextT = inMood ? COLS[3] : COLS[ti + 1];
-  let rows = '';
-  for (let d = -2; d <= 2; d++) {
-    const pp = p + d; if (pp < 0 || pp > 7) continue;
-    const st = `transform:translateY(${d * 48}px) rotateX(${-d * 16}deg);opacity:${1 - Math.abs(d) * .28}`;
-    rows += `<div class="wh-row ${d === 0 ? 'cur' : ''}" style="${st}">
-      <span class="wh-c l" data-p="${pp}" data-t="${prevT || ''}">${prevT ? phraseHTML(pp, prevT) : ''}</span>
-      <span class="wh-c m" data-p="${pp}" data-t="${F.tense}">${phraseHTML(pp, F.tense)}</span>
-      <span class="wh-c r" data-p="${pp}" data-t="${nextT || ''}">${nextT ? phraseHTML(pp, nextT) : ''}</span></div>`;
-  }
-  const c = VG.cell(frameAt(p, F.tense), p, F.tense);
-  const dots = COLS.map((t, i) => (i === 3 ? '<span class="now" title="Jetzt"></span>' : '') + `<i class="${t === F.tense ? 'on' : ''}" data-dot="${t}" title="${esc(VG.TENSES[i].fr)}"></i>`).join('');
+  const inMood = !COLS.includes(F.tense);
+  PK.cols = inMood ? [F.tense] : COLS;
+  PK.y = F.subj.p; PK.x = inMood ? 0 : tIndex(); PK.anim = { y: null, x: null }; PK.i = PK.y; PK.j = PK.x;
+  let cells = '';
+  for (let i = 0; i < 8; i++) for (let j = 0; j < PK.cols.length; j++) cells += `<span class="wh-c" data-i="${i}" data-j="${j}">${phraseHTML(i, PK.cols[j])}</span>`;
+  const dots = COLS.map((t, i) => (i === 3 ? '<span class="now" title="Jetzt"></span>' : '') + `<i data-dot="${t}" title="${esc(VG.TENSES[i].fr)}"></i>`).join('');
   wheelEl.innerHTML = `
-    <div class="wh-top">
-      <button type="button" data-step="-1" ${!inMood && ti === 0 ? 'disabled style="visibility:hidden"' : ''}>← ${esc(prevT ? (VG.TENSES.find(x => x.id === prevT) || {}).fr : '')}</button>
-      <div class="nm">${esc(T.fr)}<small>${esc(T.de)}</small></div>
-      <button type="button" class="r" data-step="1" ${!inMood && ti === COLS.length - 1 ? 'disabled style="visibility:hidden"' : ''}>${esc(nextT ? (VG.TENSES.find(x => x.id === nextT) || {}).fr : '')} →</button>
-    </div>
+    <div class="wh-top"><button type="button" data-step="-1"></button><div class="nm"></div><button type="button" class="r" data-step="1"></button></div>
     <div class="wh-dots">${dots}</div>
-    <div class="wh-body"><div class="wh-band"></div><div class="wh-rows" style="transform:${dir === 'up' ? 'translateY(48px)' : dir === 'down' ? 'translateY(-48px)' : dir === 'left' ? 'translateX(-22%)' : dir === 'right' ? 'translateX(22%)' : 'none'}">${rows}</div></div>
-    <div class="wh-de">${esc(c.de)}</div>
-    <div class="wh-hint">↕ scrollen oder wischen: Person · ↔ wischen: Vergangenheit / Zukunft · Pfeiltasten</div>
+    <div class="wh-body"><div class="wh-band"></div><div class="wh-grid">${cells}</div></div>
+    <div class="wh-de"></div>
+    <div class="wh-hint">↕ ziehen oder scrollen: Person · ↔ wischen: Vergangenheit / Zukunft · Pfeiltasten</div>
     <div class="wh-foot">
       ${VG.MOODS.map(m => `<button class="chip" type="button" data-mood="${m.id}" aria-pressed="${F.tense === m.id}">${esc(m.de)}</button>`).join('')}
       <button class="chip" type="button" data-wa="verb">Verb tauschen</button>
       <button class="chip" type="button" data-wa="subj">Anderes Subjekt</button>
       <button class="chip" type="button" data-wa="close">Fertig</button>
     </div>`;
-  if (dir) requestAnimationFrame(() => requestAnimationFrame(() => { const r = $('.wh-rows', wheelEl); if (r) r.style.transform = 'none'; }));
+  PK.cells = $$('.wh-c', wheelEl).map(el => ({ el, i: +el.dataset.i, j: +el.dataset.j }));
+  const body = $('.wh-body', wheelEl);
+  PK.colW = Math.max(150, Math.round(body.clientWidth * .5));
+  body.style.setProperty('--cw', PK.colW + 'px');
+  layoutWheel(); wheelInfo();
   if (!WH.placed) { placeWheel(); WH.placed = true; } // Position bleibt beim Scrollen fest
 }
+function layoutWheel() {
+  const STEP = 19, R = PK.rowH / Math.sin(STEP * Math.PI / 180);
+  const ci = Math.round(PK.y), cj = Math.round(PK.x);
+  for (const c of PK.cells) {
+    const dy = c.i - PK.y, dx = c.j - PK.x, a = dy * STEP;
+    if (Math.abs(a) > 88 || Math.abs(dx) > 1.9) { c.el.style.visibility = 'hidden'; continue; }
+    const r = a * Math.PI / 180, near = Math.max(0, 1 - Math.hypot(dx, dy * .9));
+    c.el.style.visibility = '';
+    c.el.style.transform = `translate3d(${(dx * PK.colW).toFixed(1)}px,${(R * Math.sin(r)).toFixed(1)}px,${(R * (Math.cos(r) - 1)).toFixed(1)}px) rotateX(${(-a).toFixed(1)}deg) rotateY(${(-dx * 24).toFixed(1)}deg) scale(${(.86 + .22 * near).toFixed(3)})`;
+    c.el.style.opacity = (Math.max(0, 1 - Math.abs(dy) * .2) * Math.max(0, 1 - Math.abs(dx) * .5)).toFixed(3);
+    c.el.classList.toggle('cur', c.i === ci && c.j === cj);
+  }
+}
+function wheelInfo() {
+  const p = PK.i, t = PK.cols[PK.j], inMood = PK.cols.length === 1 && !COLS.includes(t), ti = COLS.indexOf(t);
+  const T = ALLT.find(x => x.id === t) || {};
+  $('.wh-top .nm', wheelEl).innerHTML = `${esc(T.fr)}<small>${esc(T.de)}</small>`;
+  const prev = inMood ? null : COLS[ti - 1], next = inMood ? null : COLS[ti + 1], nm = id => esc((ALLT.find(x => x.id === id) || {}).fr || '');
+  const [bl, br] = $$('.wh-top button', wheelEl);
+  bl.innerHTML = prev ? '← ' + nm(prev) : inMood ? '← Zeiten' : ''; bl.style.visibility = prev || inMood ? '' : 'hidden';
+  br.innerHTML = next ? nm(next) + ' →' : ''; br.style.visibility = next ? '' : 'hidden';
+  $$('.wh-dots i', wheelEl).forEach(d => d.classList.toggle('on', d.dataset.dot === t));
+  $('.wh-de', wheelEl).textContent = VG.cell(frameAt(p, t), p, t).de;
+}
+// Neue Mitte erreicht → Satz oben sofort mitziehen
+function pkCommit() {
+  const i = Math.max(0, Math.min(7, Math.round(PK.y))), j = Math.max(0, Math.min(PK.cols.length - 1, Math.round(PK.x)));
+  if (i === PK.i && j === PK.j) return;
+  PK.i = i; PK.j = j;
+  if (!(F.subj.np && i === F.subj.p)) F.subj = { p: i };
+  F.tense = PK.cols[j];
+  renderStage(); wheelInfo();
+}
+function pkTarget(ax) { return PK.anim[ax] ? PK.anim[ax].to : Math.round(PK[ax]); }
+function animTo(ax, to, dur) {
+  to = Math.max(0, Math.min(pkMax(ax), to));
+  const from = PK[ax];
+  if (dur == null) dur = 240 + Math.min(560, Math.abs(to - from) * 120);
+  PK.anim[ax] = { from, to, t0: performance.now(), dur: REDUCED ? 0 : dur };
+  pkLoop();
+}
+function pkLoop() { if (!PK.raf) PK.raf = requestAnimationFrame(pkTick); }
+function pkTick(now) {
+  PK.raf = 0; let busy = false;
+  for (const ax of ['y', 'x']) {
+    const a = PK.anim[ax]; if (!a) continue;
+    const t = a.dur ? Math.min(1, (now - a.t0) / a.dur) : 1;
+    PK[ax] = a.from + (a.to - a.from) * easeOut(t);
+    if (t >= 1) { PK[ax] = a.to; PK.anim[ax] = null; } else busy = true;
+  }
+  layoutWheel(); pkCommit();
+  if (busy) pkLoop();
+}
+// Aus Konditional/Subjonctif zurück auf die Zeitachse, sobald seitlich gewischt wird
+function leaveMood() { if (PK.cols.length !== 1) return false; F.tense = 'pres'; renderStage(); renderWheel(); return true; }
+// Mausrad / Trackpad: Trackpad gleitet stufenlos (inkl. Nachlauf), Mausrad springt weich eine Zeile pro Raste
+let wg = null, wgSnap = 0;
+wheelEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const now = performance.now();
+  let dx = e.shiftKey ? e.deltaY : e.deltaX, dy = e.shiftKey ? 0 : e.deltaY;
+  if (e.deltaMode === 1) { dx *= 40; dy *= 40; }
+  if (!wg || now - wg.t > 200) wg = { ax: null };
+  wg.t = now;
+  if (!wg.ax) { if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; wg.ax = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x'; }
+  const ax = wg.ax, d = ax === 'y' ? dy : dx;
+  if (ax === 'x' && leaveMood()) { wg = null; return; }
+  // klassisches Mausrad (Rasten von 100/120 bzw. Zeilen-Modus) → genau eine Zeile weich weiter
+  const ad = Math.abs(d), notch = e.deltaMode === 1 || (ad >= 100 && (ad % 100 === 0 || ad % 120 === 0));
+  if (notch) { animTo(ax, pkTarget(ax) + Math.sign(d)); return; }
+  PK.anim[ax] = null;
+  PK[ax] = rubber(PK[ax] + d / (ax === 'y' ? 34 : 60), pkMax(ax));
+  pkLoop();
+  clearTimeout(wgSnap);
+  wgSnap = setTimeout(() => animTo(ax, Math.round(PK[ax]), 320), 110);
+}, { passive: false });
+// Ziehen / Wischen mit Schwung
+let drag = null;
+wheelEl.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.wh-body')) return;
+  PK.anim = { y: null, x: null };
+  drag = { x0: e.clientX, y0: e.clientY, px: PK.x, py: PK.y, ax: null, s: [{ t: performance.now(), x: PK.x, y: PK.y }] };
+  try { wheelEl.setPointerCapture(e.pointerId); } catch (err) { }
+});
+wheelEl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.ax && Math.hypot(dx, dy) > 6) {
+    drag.ax = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+    if (drag.ax === 'x' && leaveMood()) { drag = null; return; }
+  }
+  if (!drag.ax) return;
+  if (drag.ax === 'y') PK.y = rubber(drag.py - dy / PK.rowH, 7);
+  else PK.x = rubber(drag.px - dx / PK.colW, pkMax('x'));
+  const now = performance.now();
+  drag.s.push({ t: now, x: PK.x, y: PK.y });
+  while (drag.s.length > 2 && now - drag.s[0].t > 90) drag.s.shift();
+  pkLoop();
+});
+wheelEl.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.ax) { // Tippen: angetippte Form in die Mitte holen
+    const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains('wh-c'));
+    if (el) { animTo('y', +el.dataset.i); animTo('x', +el.dataset.j); }
+    else { animTo('y', Math.round(PK.y)); animTo('x', Math.round(PK.x)); }
+    return;
+  }
+  const ax = d.ax, a = d.s[0], b = d.s[d.s.length - 1], dt = Math.max(16, b.t - a.t);
+  const still = performance.now() - b.t > 70; // Finger lag still → kein Schwung, nur einrasten
+  const v = still ? 0 : Math.max(-.012, Math.min(.012, (b[ax] - a[ax]) / dt)); // Zeilen pro ms, gedeckelt (max. ~3 Zeilen Nachlauf)
+  const proj = PK[ax] + v * (ax === 'y' ? 260 : 160);   // Schwung wie bei iOS
+  const to = Math.round(proj);
+  animTo(ax, to, 260 + Math.min(700, Math.abs(to - PK[ax]) * 110 + Math.abs(v) * 400));
+});
+wheelEl.addEventListener('pointercancel', () => { if (drag) { drag = null; animTo('y', Math.round(PK.y)); animTo('x', Math.round(PK.x)); } });
+wheelEl.addEventListener('keydown', e => {
+  const k = { ArrowDown: ['y', 1], ArrowUp: ['y', -1], ArrowRight: ['x', 1], ArrowLeft: ['x', -1] }[e.key];
+  if (k) { e.preventDefault(); if (k[0] === 'x' && leaveMood()) return; animTo(k[0], pkTarget(k[0]) + k[1]); }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWheel(); }
+});
+wheelEl.addEventListener('click', e => {
+  const b = e.target.closest('button, i[data-dot]'); if (!b) return;
+  if (b.dataset.step) { if (!leaveMood()) animTo('x', pkTarget('x') + +b.dataset.step); }
+  else if (b.dataset.dot) { leaveMood(); animTo('x', COLS.indexOf(b.dataset.dot)); }
+  else if (b.dataset.mood) { F.tense = F.tense === b.dataset.mood ? 'pres' : b.dataset.mood; renderStage(); renderWheel(); }
+  else if (b.dataset.wa === 'close') closeWheel();
+  else if (b.dataset.wa === 'verb' || b.dataset.wa === 'subj') { SEL = { t: b.dataset.wa }; WH.open = false; wheelEl.hidden = true; renderStage(); $('#stage .editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+});
 function placeWheel() {
   const st = $('#stage'), de = $('#stage .sent.de');
   const tok = WH.anchor === 'verb' ? $('#stage .sent.fr .tk.r-fin, #stage .sent.fr .tk.r-aux') : $('#stage .sent.fr .tk[data-c="S"]');
@@ -692,59 +821,6 @@ function placeWheel() {
 }
 function openWheel(anchor) { WH.open = true; WH.placed = false; WH.anchor = anchor; wheelEl.hidden = false; renderStage(); renderWheel(); wheelEl.focus({ preventScroll: true }); }
 function closeWheel() { if (!WH.open) return; WH.open = false; wheelEl.hidden = true; renderStage(); }
-function stepP(d) { const p = Math.max(0, Math.min(7, F.subj.p + d)); if (p === F.subj.p) return; F.subj = (F.subj.np && p === F.subj.p) ? F.subj : { p }; renderStage(); renderWheel(d > 0 ? 'up' : 'down'); }
-function stepT(d) {
-  let ti = COLS.includes(F.tense) ? tIndex() + d : 3 + d;
-  ti = Math.max(0, Math.min(COLS.length - 1, ti)); if (COLS[ti] === F.tense) return;
-  F.tense = COLS[ti]; renderStage(); renderWheel(d > 0 ? 'right' : 'left');
-}
-function setPT(p, t) { if (!(F.subj.np && p === F.subj.p)) F.subj = { p }; F.tense = t; renderStage(); renderWheel(); }
-// Mausrad / Trackpad
-let wAcc = { x: 0, y: 0, t: 0 };
-wheelEl.addEventListener('wheel', e => {
-  e.preventDefault();
-  const now = Date.now(); if (now - wAcc.t > 300) wAcc = { x: 0, y: 0, t: now }; wAcc.t = now;
-  wAcc.x += e.shiftKey ? e.deltaY : e.deltaX; wAcc.y += e.shiftKey ? 0 : e.deltaY;
-  if (Math.abs(wAcc.y) >= 40 && Math.abs(wAcc.y) >= Math.abs(wAcc.x)) { stepP(Math.sign(wAcc.y)); wAcc.y = 0; wAcc.x = 0; }
-  else if (Math.abs(wAcc.x) >= 50) { stepT(Math.sign(wAcc.x)); wAcc.x = 0; wAcc.y = 0; }
-}, { passive: false });
-// Wischen / Ziehen
-let drag = null;
-wheelEl.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.wh-body')) return;
-  drag = { x: e.clientX, y: e.clientY, moved: false, axis: null, id: e.pointerId };
-  wheelEl.setPointerCapture(e.pointerId);
-});
-wheelEl.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.axis && Math.hypot(dx, dy) > 8) drag.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
-  if (drag.axis === 'y' && Math.abs(dy) >= 34) { stepP(dy < 0 ? 1 : -1); drag.y = e.clientY; drag.moved = true; }
-  if (drag.axis === 'x' && Math.abs(dx) >= 56) { stepT(dx < 0 ? 1 : -1); drag.x = e.clientX; drag.moved = true; }
-  if (drag.axis) drag.moved = drag.moved || Math.hypot(dx, dy) > 8;
-});
-wheelEl.addEventListener('pointerup', e => {
-  if (!drag) return;
-  const d = drag; drag = null;
-  if (!d.moved && !d.axis) {
-    const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains('wh-c'));
-    if (el && el.dataset.t) setPT(+el.dataset.p, el.dataset.t);
-  }
-});
-wheelEl.addEventListener('pointercancel', () => { drag = null; });
-wheelEl.addEventListener('keydown', e => {
-  const k = { ArrowDown: () => stepP(1), ArrowUp: () => stepP(-1), ArrowRight: () => stepT(1), ArrowLeft: () => stepT(-1) }[e.key];
-  if (k) { e.preventDefault(); k(); }
-  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWheel(); }
-});
-wheelEl.addEventListener('click', e => {
-  const b = e.target.closest('button, i[data-dot]'); if (!b) return;
-  if (b.dataset.step) stepT(+b.dataset.step);
-  else if (b.dataset.dot) { F.tense = b.dataset.dot; renderStage(); renderWheel(); }
-  else if (b.dataset.mood) { F.tense = F.tense === b.dataset.mood ? 'pres' : b.dataset.mood; renderStage(); renderWheel(); }
-  else if (b.dataset.wa === 'close') closeWheel();
-  else if (b.dataset.wa === 'verb' || b.dataset.wa === 'subj') { SEL = { t: b.dataset.wa }; WH.open = false; wheelEl.hidden = true; renderStage(); $('#stage .editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-});
 document.addEventListener('pointerdown', e => {
   if (!WH.open) return;
   if (wheelEl.contains(e.target) || e.target.closest('#stage .sent .tk[data-c="S"], #stage .sent .tk.r-fin, #stage .sent .tk.r-aux, #stage .sent .tk.r-vf, #stage .sent .tk.r-refl')) return;
