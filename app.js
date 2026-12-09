@@ -1329,8 +1329,8 @@ function saveText(r, lvl) {
 /* =========================================================
    Router & Rendering
    ========================================================= */
-window.VGU = { $, $$, esc, speak, IC, toast };
-const VIEWS = ['uebersetzer', 'grundlagen', 'baeume', 'saetze', 'lesen'];
+window.VGU = { $, $$, esc, speak, IC, toast, phrases: () => Store.list('phrase') };
+const VIEWS = ['uebersetzer', 'grundlagen', 'quiz', 'baeume', 'saetze', 'lesen'];
 function route() {
   let v = location.hash.replace('#', '');
   if (!VIEWS.includes(v)) v = 'uebersetzer';
@@ -1346,6 +1346,7 @@ function rerender(v) {
   if (v === 'saetze') renderPhrases();
   if (v === 'lesen') { renderLib(); renderReader(); }
   if (v === 'grundlagen' && window.renderBasics) window.renderBasics();
+  if (v === 'quiz' && window.renderQuiz) window.renderQuiz();
 }
 window.addEventListener('hashchange', route);
 if (!location.hash) { try { const v = localStorage.getItem('vg-view'); if (v && VIEWS.includes(v)) history.replaceState(null, '', '#' + v); } catch (e) { } }

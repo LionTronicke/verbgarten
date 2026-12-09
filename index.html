@@ -229,13 +229,33 @@ details.sec>summary::before{content:"▸ ";color:var(--leaf)}details.sec[open]>s
 .nb-opts .btn.ok{background:var(--leaf);color:#fff;border-color:var(--leaf)}
 .bt{border-collapse:collapse;width:100%}.bt th,.bt td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}.bt th{font-size:13px;color:var(--ink2)}
 @media (max-width:600px){.nb-opts{grid-template-columns:repeat(2,1fr)}.bt td,.bt th{padding:6px 4px}}
+
+/* Quiz */
+.qz-setup h2{margin-top:0}.qz-grp{margin:14px 0}.qz-gh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.qz-cats{gap:8px}.qz-opts{display:grid;gap:12px;margin:18px 0;padding-top:14px;border-top:1px dashed var(--line)}.qz-opts .row{gap:8px;margin-top:4px}
+.qz-go{width:100%;min-height:50px;font-size:17px}
+.linkish{background:none;border:0;padding:4px 2px;color:var(--leaf);text-decoration:underline;cursor:pointer;min-height:32px}
+.qz-card{max-width:640px;margin:0 auto 12px}.qz-top{display:flex;justify-content:space-between;gap:8px}
+.qz-bar{height:6px;border-radius:99px;background:var(--line);margin:10px 0 4px;overflow:hidden}.qz-bar i{display:block;height:100%;background:var(--leaf);transition:width .3s}
+.qz-ask{margin-top:16px}.qz-prompt{display:flex;align-items:center;gap:10px;font-family:Literata,Georgia,serif;font-size:clamp(24px,6vw,34px);font-weight:700;margin:6px 0 4px;line-height:1.2}
+.qz-spk{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;cursor:pointer;color:inherit}
+.qz-spk svg{width:20px;height:20px}.qz-hint{margin-bottom:4px}
+.qz-choices{display:grid;gap:10px;margin:16px 0}@media(min-width:620px){.qz-choices{grid-template-columns:1fr 1fr}}
+.qz-opt{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);color:inherit;font-size:17px;cursor:pointer;transition:border-color .15s,background .15s}
+.qz-opt:hover:not(:disabled){border-color:var(--leaf)}.qz-k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--line);opacity:.8}
+.qz-opt.ok{border-color:#2f9e5a;background:rgb(47 158 90/.16)}.qz-opt.bad{border-color:#d33;background:rgb(221 51 51/.14)}.qz-opt.dim{opacity:.45}.qz-opt:disabled{cursor:default}
+.qz-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px}
+.qz-fb.good{color:#2f9e5a;font-weight:700}.qz-fb.bad{color:#e0605a}
+.qz-res{max-width:640px;margin:0 auto;text-align:center}.qz-score{font-size:48px;font-weight:800;margin-top:8px}.qz-score b{color:var(--leaf)}.qz-msg{font-size:18px;margin-bottom:8px}
+.qz-res .row{justify-content:center}.qz-wrong{list-style:none;padding:0;text-align:left;display:grid;gap:6px}.qz-wrong li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.say-fr{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;color:inherit;cursor:pointer}.say-fr svg{width:16px;height:16px}
 </style>
 </head>
 <body>
 <header><div class="wrap hd">
   <a class="logo" href="#uebersetzer"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="12" r="10" fill="#3fae74"/><circle cx="11" cy="10" r="5" fill="#58c48c"/><rect x="14.5" y="16" width="3" height="13" rx="1.5" fill="#c9a36b"/><circle cx="16" cy="12" r="3" fill="#eaf6ee"/></svg>Verbgarten <small>Français</small></a>
   <nav aria-label="Bereiche">
-    <a href="#uebersetzer">Übersetzer</a><a href="#grundlagen">Grundlagen</a><a href="#baeume">Sprachbäume</a><a href="#saetze">Meine Sätze</a><a href="#lesen">Lesen</a>
+    <a href="#uebersetzer">Übersetzer</a><a href="#grundlagen">Grundlagen</a><a href="#quiz">Quiz</a><a href="#baeume">Sprachbäume</a><a href="#saetze">Meine Sätze</a><a href="#lesen">Lesen</a>
   </nav>
   <span class="pill" id="status">Lade …</span>
   <button class="btn sm" id="profile" type="button" title="Profil wechseln">Profil</button>
@@ -291,6 +311,8 @@ details.sec>summary::before{content:"▸ ";color:var(--leaf)}details.sec[open]>s
 
 <!-- Grundlagen (wird von basics.js gefüllt) -->
 <section class="view wrap" id="v-grundlagen"></section>
+<!-- Quiz (wird von quiz.js gefüllt) -->
+<section class="view wrap" id="v-quiz"></section>
 
 <!-- 4 · Lesen -->
 <section class="view wrap" id="v-lesen">
@@ -310,5 +332,6 @@ details.sec>summary::before{content:"▸ ";color:var(--leaf)}details.sec[open]>s
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="basics.js"></script>
+<script src="quiz.js"></script>
 </body>
 </html>
