@@ -118,11 +118,11 @@ button.tk:hover,.tk.sel{background:color-mix(in srgb,var(--c) 14%,transparent)}
 .wh-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s,background .2s;cursor:pointer}
 .wh-dots i.on{background:var(--acc);width:20px}
 .wh-dots .now{width:2px;height:12px;background:var(--ink2);margin:0 3px;border-radius:1px}
-.wh-body{position:relative;height:236px;overflow:hidden;perspective:640px;cursor:grab;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.wh-body{position:relative;height:236px;overflow:hidden;cursor:grab;touch-action:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
 .wh-body:active{cursor:grabbing}
 .wh-band{position:absolute;left:4px;right:4px;top:50%;height:44px;transform:translateY(-50%);background:var(--bg3);border-radius:12px;border:1px solid var(--line)}
-.wh-grid{position:absolute;inset:0;transform-style:preserve-3d}
-.wh-c{position:absolute;left:50%;top:50%;width:var(--cw,240px);height:44px;margin:-22px 0 0 calc(var(--cw,240px) / -2);display:flex;align-items:center;justify-content:center;text-align:center;font-family:Literata,serif;font-size:17px;color:var(--ink2);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;line-height:1.2;will-change:transform,opacity;backface-visibility:hidden;transition:color .15s}
+.wh-grid{position:absolute;inset:0}
+.wh-c{position:absolute;left:50%;top:50%;width:var(--cw,240px);height:44px;margin:-22px 0 0 calc(var(--cw,240px) / -2);display:flex;align-items:center;justify-content:center;text-align:center;font-family:Literata,serif;font-size:17px;color:var(--ink2);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;line-height:1.2;will-change:transform,opacity;transition:color .15s;-webkit-touch-callout:none}
 .wh-c.cur{color:var(--c-verb);font-weight:700}
 .wh-c b.agr{color:var(--acc)}
 .wh-p{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:700 11px Figtree,sans-serif;color:var(--c-subj);pointer-events:none}

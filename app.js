@@ -686,9 +686,11 @@ function layoutWheel() {
     const dy = c.i - PK.y, dx = c.j - PK.x, a = dy * STEP;
     if (Math.abs(a) > 88 || Math.abs(dx) > 1.9) { c.el.style.visibility = 'hidden'; continue; }
     const r = a * Math.PI / 180, near = Math.max(0, 1 - Math.hypot(dx, dy * .9));
+    // Walze ohne echtes 3D (Safari-sicher): Höhe auf dem Zylinder + Stauchung statt rotateX/translateZ
+    const sc = .86 + .22 * near, sy = Math.max(.08, Math.cos(r)), sx = 1 - Math.min(.35, Math.abs(dx) * .18);
     c.el.style.visibility = '';
-    c.el.style.transform = `translate3d(${(dx * PK.colW).toFixed(1)}px,${(R * Math.sin(r)).toFixed(1)}px,${(R * (Math.cos(r) - 1)).toFixed(1)}px) rotateX(${(-a).toFixed(1)}deg) rotateY(${(-dx * 24).toFixed(1)}deg) scale(${(.86 + .22 * near).toFixed(3)})`;
-    c.el.style.opacity = (Math.max(0, 1 - Math.abs(dy) * .2) * Math.max(0, 1 - Math.abs(dx) * .5)).toFixed(3);
+    c.el.style.transform = `translate(${(dx * PK.colW).toFixed(1)}px,${(R * Math.sin(r)).toFixed(1)}px) scale(${(sc * sx).toFixed(3)},${(sc * sy).toFixed(3)})`;
+    c.el.style.opacity = (Math.max(0, 1 - Math.abs(dy) * .2) * Math.max(0, 1 - Math.abs(dx) * .5) * (.35 + .65 * sy)).toFixed(3);
     c.el.classList.toggle('cur', c.i === ci && c.j === cj);
   }
 }
