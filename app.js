@@ -215,7 +215,7 @@ function settingsDialog() {
       const gl = { f: 'weiblich', m: 'männlich', '?': '' };
       sel.innerHTML = list.map(v => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${gl[voiceGender(v)] ? ' · ' + gl[voiceGender(v)] : ''}</option>`).join('');
     };
-    const saveVoice = p => { try { localStorage.setItem(VOICE_KEY, JSON.stringify(p)); } catch (e) { } };
+    const saveVoice = p => { try { localStorage.setItem(Profiles.key(VOICE_KEY), JSON.stringify(p)); } catch (e) { } };
     fillVoices();
     $('#st-gender', c).onclick = async e => {
       const b = e.target.closest('[data-g]'); if (!b) return;
@@ -246,7 +246,7 @@ function askErr(e) {
 const VOICE_KEY = 'vg-voice-v1';
 const FEMALE = /am[ée]lie|audrey|aur[ée]lie|marie|virginie|julie|hortense|denise|c[ée]line|l[ée]a\b|chantal|sylvie|eloise|[ée]lise|vivienne|brigitte|coralie|charline|flo\b|sandy|shelley|grandma|female|femme/i;
 const MALE = /thomas|daniel|jacques|nicolas|paul\b|henri|claude\b|eddy|reed|rocko|grandpa|mathieu|antoine|remy|r[ée]my|jean|gerard|alain|male|homme/i;
-function voicePref() { try { return Object.assign({ gender: 'f', name: '' }, JSON.parse(localStorage.getItem(VOICE_KEY) || '{}')); } catch (e) { return { gender: 'f', name: '' }; } }
+function voicePref() { try { return Object.assign({ gender: 'f', name: '' }, JSON.parse(localStorage.getItem(Profiles.key(VOICE_KEY)) || localStorage.getItem(VOICE_KEY) || '{}')); } catch (e) { return { gender: 'f', name: '' }; } }
 function voiceGender(v) { return FEMALE.test(v.name) ? 'f' : MALE.test(v.name) ? 'm' : '?'; }
 let voicesP = null;
 function loadVoices() {
@@ -308,18 +308,52 @@ async function speak(text, lang) {
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Kopiert'); } catch (e) { toast('Kopieren nicht möglich'); } }
 
+/* ---------- Profile: getrennte Sätze, Verlauf, Bäume und Stimme pro Person (nur im Browser) ---------- */
+const Profiles = {
+  list() { try { const l = JSON.parse(localStorage.getItem('vg-profiles') || 'null'); if (Array.isArray(l) && l.length) return l; } catch (e) { } return [{ id: 'p1', name: 'Profil 1' }, { id: 'p2', name: 'Profil 2' }]; },
+  save(l) { try { localStorage.setItem('vg-profiles', JSON.stringify(l)); } catch (e) { } },
+  cur() { let id; try { id = localStorage.getItem('vg-profile'); } catch (e) { } const l = this.list(); return l.find(p => p.id === id) || l[0]; },
+  key(base) { const id = this.cur().id; return id === 'p1' ? base : base + ':' + id; }, // p1 behält die bisherigen Daten
+  set(id) { try { localStorage.setItem('vg-profile', id); } catch (e) { } Store.reload(); renderProfileBtn(); rerender(); toast('Profil: ' + this.cur().name); }
+};
+function renderProfileBtn() {
+  const b = $('#profile'); if (!b) return;
+  b.hidden = Store.mode === 'db';
+  b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> ${esc(Profiles.cur().name)}`;
+}
+function profileDialog() {
+  const l = Profiles.list(), cur = Profiles.cur();
+  modal(`<h2>Profile</h2>
+    <p class="small muted" style="margin:0">Jedes Profil hat eigene Sätze, eigenen Verlauf, eigene Äste und eigene Stimme. Der API-Key gilt für alle Profile auf diesem Gerät.</p>
+    <div id="pf-list" style="display:grid;gap:8px">${l.map(p => `<div class="row" style="flex-wrap:nowrap">
+      <input type="text" value="${esc(p.name)}" data-n="${esc(p.id)}" aria-label="Name von ${esc(p.name)}" style="flex:1">
+      <button class="btn sm${p.id === cur.id ? ' pri' : ''}" data-use="${esc(p.id)}" type="button">${p.id === cur.id ? 'Aktiv' : 'Wechseln'}</button></div>`).join('')}</div>
+    <div class="row">${l.length < 4 ? '<button class="btn sm" id="pf-add" type="button">Profil hinzufügen</button>' : ''}<button class="btn pri" id="pf-ok" type="button">Fertig</button></div>`, c => {
+    const names = () => { const nl = Profiles.list().map(p => { const i = $(`[data-n="${p.id}"]`, c); return { id: p.id, name: (i && i.value.trim()) || p.name }; }); Profiles.save(nl); };
+    c.onclick = e => {
+      const u = e.target.closest('[data-use]');
+      if (u) { names(); closeModal(); Profiles.set(u.dataset.use); }
+    };
+    $('#pf-ok', c).onclick = () => { names(); closeModal(); renderProfileBtn(); };
+    const add = $('#pf-add', c);
+    if (add) add.onclick = () => { names(); const nl = Profiles.list(); nl.push({ id: 'p' + Date.now().toString(36), name: 'Profil ' + (nl.length + 1) }); Profiles.save(nl); profileDialog(); };
+  });
+}
+
 /* ---------- Speicher (Claude-db oder lokal) ---------- */
 const Store = {
   items: new Map(), mode: 'local', col: null,
   init() {
-    try { const raw = localStorage.getItem('vg-store-v1'); if (raw) Object.entries(JSON.parse(raw)).forEach(([k, v]) => this.items.set(k, v)); } catch (e) { }
+    this.items = new Map();
+    try { const raw = localStorage.getItem(Profiles.key('vg-store-v1')); if (raw) Object.entries(JSON.parse(raw)).forEach(([k, v]) => this.items.set(k, v)); } catch (e) { }
   },
-  saveLocal() { if (this.mode !== 'local') return; try { localStorage.setItem('vg-store-v1', JSON.stringify(Object.fromEntries(this.items))); } catch (e) { } },
+  reload() { if (this.mode === 'local') this.init(); },
+  saveLocal() { if (this.mode !== 'local') return; try { localStorage.setItem(Profiles.key('vg-store-v1'), JSON.stringify(Object.fromEntries(this.items))); } catch (e) { } },
   async connect(db, user) {
     try {
       const id = await user.id(); if (!id) return;
       this.col = db.collection('data/users/' + id);
-      this.mode = 'db';
+      this.mode = 'db'; renderProfileBtn();
       this.col.onSnapshot(snap => {
         const m = new Map(); snap.docs.forEach(d => m.set(d.id, Object.assign({}, d.data())));
         this.items = m; rerender();
@@ -1217,7 +1251,8 @@ function saveText(r, lvl) {
 /* =========================================================
    Router & Rendering
    ========================================================= */
-const VIEWS = ['uebersetzer', 'baeume', 'saetze', 'lesen'];
+window.VGU = { $, $$, esc, speak, IC, toast };
+const VIEWS = ['uebersetzer', 'grundlagen', 'baeume', 'saetze', 'lesen'];
 function route() {
   let v = location.hash.replace('#', '');
   if (!VIEWS.includes(v)) v = 'uebersetzer';
@@ -1232,12 +1267,15 @@ function rerender(v) {
   if (v === 'baeume') renderTrees(false);
   if (v === 'saetze') renderPhrases();
   if (v === 'lesen') { renderLib(); renderReader(); }
+  if (v === 'grundlagen' && window.renderBasics) window.renderBasics();
 }
 window.addEventListener('hashchange', route);
 if (!location.hash) { try { const v = localStorage.getItem('vg-view'); if (v && VIEWS.includes(v)) history.replaceState(null, '', '#' + v); } catch (e) { } }
 showResult({ src: EXAMPLES[0].de, fr: frText(F), de: EXAMPLES[0].de, from: 'de', local: true });
 $('#tr-in').value = EXAMPLES[0].de;
 $('#settings').addEventListener('click', settingsDialog);
+$('#profile').addEventListener('click', profileDialog);
+renderProfileBtn();
 setStatus();
 route();
 initCaps();
