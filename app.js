@@ -1426,6 +1426,16 @@ if (!location.hash) { try { const v = localStorage.getItem('vg-view'); if (v && 
 showResult({ src: EXAMPLES[0].de, fr: frText(F), de: EXAMPLES[0].de, from: 'de', local: true });
 $('#tr-in').value = EXAMPLES[0].de;
 $('#settings').addEventListener('click', settingsDialog);
+// Neu laden: wichtig für die Home-Bildschirm-App, die keinen Reload-Knopf hat. Holt immer die neueste Version.
+$('#reload').addEventListener('click', async () => {
+  const b = $('#reload'); b.disabled = true; b.style.opacity = .5;
+  try {
+    if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('verbgarten')).map(k => caches.delete(k))); }
+    if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => { }))); }
+  } catch (e) { }
+  const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36));
+  location.replace(u.toString());
+});
 $('#profile').addEventListener('click', profileDialog);
 renderProfileBtn();
 setStatus();
