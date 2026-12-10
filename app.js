@@ -195,6 +195,7 @@ function settingsDialog() {
     <h3 style="margin:.6rem 0 0">Sprachausgabe</h3>
     <div class="row" id="st-gender"><button class="btn sm${voicePref().gender === 'f' ? ' pri' : ''}" data-g="f" type="button">Weiblich</button><button class="btn sm${voicePref().gender === 'm' ? ' pri' : ''}" data-g="m" type="button">Männlich</button></div>
     <label class="small muted">Französische Stimme<select id="st-voice"><option value="">wird geladen …</option></select></label>
+    <label class="row sb-rate" style="flex-wrap:nowrap"><span class="small muted">Tempo</span><input type="range" id="st-rate" min="0.5" max="1.5" step="0.1" value="${speechRate()}" aria-label="Sprechtempo"><b id="st-rv">${fmtRate(speechRate())}</b></label>
     <div class="row"><button class="btn sm" id="st-hear" type="button">Probehören</button></div>
     <div id="st-vinfo" class="small muted"></div>
     <div id="st-msg" class="small"></div>
@@ -226,6 +227,7 @@ function settingsDialog() {
       speak('Bonjour, je parle français.', 'fr');
     };
     $('#st-voice', c).onchange = e => { vp.name = e.target.value; const v = voicesFor(speechSynthesis.getVoices(), 'fr').find(x => x.name === vp.name); if (v && voiceGender(v) !== '?') vp.gender = voiceGender(v); saveVoice(vp); $$('#st-gender [data-g]', c).forEach(x => x.classList.toggle('pri', x.dataset.g === vp.gender)); speak('Bonjour, je parle français.', 'fr'); };
+    $('#st-rate', c).oninput = e => { setRate(+e.target.value); $('#st-rv', c).textContent = fmtRate(+e.target.value); };
     $('#st-hear', c).onclick = () => speak('Bonjour ! Aujourd\'hui, je vais au marché avec mes amis.', 'fr');
     $('#st-del', c).onclick = () => { $('#st-key', c).value = ''; $('#st-gkey', c).value = ''; save(); $('#st-msg', c).textContent = 'Keys entfernt.'; };
     $('#st-test', c).onclick = async () => {
@@ -288,24 +290,97 @@ function chunks(text) {
   return out;
 }
 let warnedNoFr = false;
-async function speak(text, lang) {
-  lang = lang || 'fr';
+/* Sprechtempo: gilt für alle Profile auf diesem Gerät */
+const RATE_KEY = 'vg-rate-v1';
+function speechRate() { const r = parseFloat(localStorage.getItem(RATE_KEY)); return r >= .4 && r <= 1.6 ? r : .9; }
+function setRate(r) { try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) { } }
+const fmtRate = r => r.toFixed(1).replace('.', ',') + '×';
+
+async function speak(text, lang, opts) {
+  lang = lang || 'fr'; opts = opts || {};
+  text = String(text || '').trim(); if (!text) return;
+  if (lang === 'fr' && !opts.word) SayBar.show(text);
   if ('speechSynthesis' in window) {
     const v = pickVoice(await loadVoices(), lang);
     if (v) {
-      console.info('Vorlesen mit', v.name, v.lang, v.voiceURI);
       speechSynthesis.cancel();
-      chunks(text).forEach(t => { const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .92; speechSynthesis.speak(u); });
+      const rate = speechRate();
+      // Wort für Wort: jedes Wort einzeln, mit kleiner Pause dazwischen
+      const parts = opts.words || chunks(text);
+      let off = 0;
+      parts.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = rate;
+        const base = off; off += t.length;
+        if (opts.words) { u.onstart = () => SayBar.mark(i); if (i === parts.length - 1) u.onend = () => SayBar.mark(-1); }
+        else if (!opts.word) {
+          u.onboundary = e => { if (e.name === 'word' || e.name === undefined) SayBar.markChar(base + e.charIndex); };
+          if (i === parts.length - 1) u.onend = () => SayBar.mark(-1);
+        }
+        speechSynthesis.speak(u);
+      });
       return;
     }
   }
   // Keine passende Stimme im Browser → Claude-Vorlesen (nur in der Claude-Ansicht)
   if (CAP.tts) {
-    try { await CAP.tts.speak(text, { language: lang }); return; }
+    try { await CAP.tts.speak(opts.words ? opts.words.join(', ') : text, { language: lang }); return; }
     catch (e) { if (e && e.code === 'not_granted') CAP.tts = null; else if (e && e.code === 'viewer_stopped') return; }
   }
   if (!warnedNoFr) { warnedNoFr = true; toast(lang === 'fr' ? 'Keine französische Stimme gefunden – in den Systemeinstellungen unter „Gesprochene Inhalte“ eine französische Stimme laden.' : 'Keine passende Stimme gefunden'); }
 }
+
+/* Sprechleiste: erscheint unten, sobald etwas Französisches vorgelesen wird.
+   Tempo-Regler + jedes Wort einzeln antippbar. */
+const SayBar = {
+  text: '', words: [], starts: [],
+  el() {
+    let b = $('#saybar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'saybar'; b.className = 'saybar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Vorlesen');
+      b.innerHTML = `<div class="sb-in">
+        <div class="sb-words" id="sb-words"></div>
+        <div class="sb-ctl">
+          <button class="btn sm" type="button" data-sb="all">${IC.spk} Satz</button>
+          <button class="btn sm" type="button" data-sb="each">Wort für Wort</button>
+          <label class="sb-rate"><span class="small muted">Tempo</span><input type="range" id="sb-rate" min="0.5" max="1.5" step="0.1" aria-label="Sprechtempo"><b id="sb-rv"></b></label>
+          <button class="sb-x" type="button" data-sb="close" aria-label="Leiste schließen">×</button>
+        </div></div>`;
+      document.body.appendChild(b);
+      b.addEventListener('click', e => {
+        const w = e.target.closest('[data-wi]');
+        if (w) { const i = +w.dataset.wi; this.mark(i); speak(this.words[i], 'fr', { word: true }); return; }
+        const a = e.target.closest('[data-sb]'); if (!a) return;
+        if (a.dataset.sb === 'all') speak(this.text, 'fr');
+        else if (a.dataset.sb === 'each') speak(this.text, 'fr', { words: this.words });
+        else if (a.dataset.sb === 'close') { this.hide(); }
+      });
+      const r = $('#sb-rate', b);
+      r.addEventListener('input', () => { setRate(+r.value); $('#sb-rv').textContent = fmtRate(+r.value); });
+      r.addEventListener('change', () => speak(this.words.length === 1 ? this.words[0] : this.text, 'fr', this.words.length === 1 ? { word: true } : {}));
+    }
+    return b;
+  },
+  show(text) {
+    const b = this.el();
+    if (text !== this.text) {
+      this.text = text; this.words = []; this.starts = [];
+      // Wörter inkl. Apostroph-Verbindungen (l'université) und Bindestrich (quatre-vingts); Satzzeichen weg
+      const re = /[\p{L}\p{N}'’-]+/gu; let m;
+      while ((m = re.exec(text))) { const w = m[0].replace(/^[-'’]+|[-'’]+$/g, ''); if (w) { this.words.push(w); this.starts.push(m.index); } }
+      $('#sb-words', b).innerHTML = this.words.map((w, i) => `<button class="sb-w" type="button" data-wi="${i}">${esc(w)}</button>`).join('');
+      $('[data-sb="each"]', b).hidden = this.words.length < 2;
+    }
+    const r = $('#sb-rate', b); r.value = speechRate(); $('#sb-rv').textContent = fmtRate(speechRate());
+    b.classList.add('on'); document.body.classList.add('has-saybar');
+  },
+  hide() { const b = $('#saybar'); if (b) b.classList.remove('on'); document.body.classList.remove('has-saybar'); if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+  mark(i) {
+    $$('#sb-words .sb-w').forEach((w, j) => w.classList.toggle('now', j === i));
+    const w = $$('#sb-words .sb-w')[i], box = $('#sb-words');
+    if (w && box) { const wt = w.offsetTop - box.offsetTop; if (wt < box.scrollTop || wt + w.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = wt - 6; }
+  },
+  markChar(c) { let i = -1; this.starts.forEach((s, j) => { if (s <= c) i = j; }); this.mark(i); }
+};
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Kopiert'); } catch (e) { toast('Kopieren nicht möglich'); } }
 
 /* ---------- Profile: getrennte Sätze, Verlauf, Bäume und Stimme pro Person (nur im Browser) ---------- */
@@ -1329,7 +1404,7 @@ function saveText(r, lvl) {
 /* =========================================================
    Router & Rendering
    ========================================================= */
-window.VGU = { $, $$, esc, speak, IC, toast, phrases: () => Store.list('phrase') };
+window.VGU = { $, $$, esc, speak, IC, toast, speechRate, setRate, phrases: () => Store.list('phrase') };
 const VIEWS = ['uebersetzer', 'grundlagen', 'quiz', 'baeume', 'saetze', 'lesen'];
 function route() {
   let v = location.hash.replace('#', '');
