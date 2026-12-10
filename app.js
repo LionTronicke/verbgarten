@@ -497,14 +497,12 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const frText = f => VG.toText(VG.sentence(f).fr, 'fr');
 const deText = f => VG.toText(VG.sentence(f).de, 'de');
 
-$('#tr-ex').innerHTML = '<span class="muted">Beispiele:</span>' + EXAMPLES.map((e, i) => `<button class="chip" data-ex="${i}" type="button">${esc(e.de)}</button>`).join('');
-$('#tr-ex').addEventListener('click', e => {
-  const b = e.target.closest('[data-ex]'); if (!b) return;
-  const ex = EXAMPLES[+b.dataset.ex];
+// Beispielsätze werden nicht mehr als Knöpfe gezeigt; ohne Key funktionieren sie aber weiterhin beim Eintippen
+function useExample(ex) {
   F = clone(ex.f); SEL = null; $('#tr-in').value = ex.de;
   showResult({ src: ex.de, fr: frText(F), de: ex.de, from: 'de', local: true });
   renderTranslator();
-});
+}
 $('#tr-form').addEventListener('submit', e => { e.preventDefault(); translate($('#tr-in').value.trim()); });
 $('#tr-in').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); translate($('#tr-in').value.trim()); } });
 
@@ -542,9 +540,9 @@ async function translate(text) {
   if (!text) return;
   const ex = EXAMPLES.find(e => norm(e.de) === norm(text));
   if (!AI()) {
-    if (ex) { $('#tr-ex [data-ex="' + EXAMPLES.indexOf(ex) + '"]').click(); return; }
+    if (ex) { useExample(ex); return; }
     const el = $('#tr-res'); el.hidden = false;
-    el.innerHTML = `<div class="small muted">${esc(askErr({ code: 'offline' }))} Nutze die Beispiele oder baue deinen Satz unten per Klick um.</div>`;
+    el.innerHTML = `<div class="small muted">${esc(askErr({ code: 'offline' }))} Du kannst den Satz unten per Klick umbauen.</div>`;
     return;
   }
   const btn = $('#tr-go'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Übersetze';
