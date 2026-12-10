@@ -554,7 +554,7 @@ P: 0 je/ich,1 tu/du,2 il/er,3 elle/sie,4 nous/wir,5 vous/ihr,6 ils/sie,7 elles/s
 VERB = {"fr":{"inf":"aller","pres":["vais","vas","va","allons","allez","vont"],"ppt":"allé","aux":"être"|"avoir","fut":"ir","imp":"all"},"de":{"inf":"gehen","pres":["gehe","gehst","geht","gehen","geht","gehen"],"prat":["ging","gingst","ging","gingen","gingt","gingen"],"part":"gegangen","aux":"sein"|"haben","sep":"" (trennbares Präfix, z.B. "auf"),"modal":bool},"frRefl":bool,"deRefl":bool,"modal":bool (Verb steuert Infinitiv ohne zu, z.B. vouloir/pouvoir/devoir),"zu":bool (Infinitiv mit zu/de, z.B. essayer),"cp":"" oder "de"/"à" (frz. Präposition vor Infinitiv)}
 COMP (Reihenfolge wie im frz. Satz):
 {"k":"obj","np":NP} direktes Objekt | {"k":"dir","np":NP} Richtung (à/chez – in/zu/an + Akk) | {"k":"loc","np":NP} Ort (à/chez – in/bei/an + Dat) | {"k":"with","np":NP} avec/mit | {"k":"pp","fr":"pour","de":"für","c":"acc"|"dat","np":NP} andere Präposition | {"k":"adv","fr":"demain","de":"morgen","time":bool} | {"k":"raw","fr":"…","de":"…","deNeg":"verneinte dt. Form falls kein/keine nötig"} für alles andere (Adjektive, Pronomen, Städte, feste Wendungen).
-NP = {"n":{"fr":"université","g":"m"|"f","frPl":"universités","de":"Universität","dg":"m"|"f"|"n","dePl":"Universitäten","cat":"ort"|"person"|"essen"|"ding","dirP":"in"|"zu"|"an","locP":"in"|"bei"|"an"},"det":"def"|"indef"|"part"|"dem"|"poss"|"none","pl":bool}
+NP = {"n":{"fr":"université","g":"m"|"f","frPl":"universités","de":"Universität","dg":"m"|"f"|"n","dePl":"Universitäten","cat":"ort"|"person"|"essen"|"ding","dirP":"in"|"zu"|"an","locP":"in"|"bei"|"an"},"det":"def"|"indef"|"part"|"dem"|"poss"|"none","pl":bool,"own":P (NUR bei det "poss": wem gehört es? 0 mein/mon,1 dein/ton,2 sein/son,3 ihr(sie Sg.)/son,4 unser/notre,5 euer/votre,6 ihr(Pl.)/leur – immer angeben, z.B. "deine Stimme" → own 1, auch wenn das Subjekt "ich" ist)}
 Regeln: Der Frame soll genau den Hauptsatz deiner Übersetzung erzeugen. Nebensätze, Pronomen-Objekte und Adjektive als "raw". Wenn der Satz kein Verb hat (z.B. "Danke!"), frame = null. Eingabe: `;
 
 async function translate(text) {
@@ -672,6 +672,7 @@ function editorHTML() {
     return `<h3 style="--c:var(--c-obj)"><i></i>Nomen: ${esc(n.fr)} · ${esc(n.de)} <span class="muted small" style="font-weight:500">(${n.g === 'f' ? 'féminin' : 'masculin'} · im Deutschen ${{ m: 'der', f: 'die', n: 'das' }[n.dg] || ''})</span></h3>
       <div class="row"><div class="seg" role="group" aria-label="Art der Ergänzung">${kinds.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${cp.k === k}">${l}</button>`).join('')}</div></div>
       <div class="row"><div class="seg" role="group" aria-label="Artikel">${dets.map(([k, l]) => `<button type="button" data-det="${k}" aria-pressed="${(cp.np.det || 'def') === k}">${l}</button>`).join('')}</div>
+        ${(cp.np.det || 'def') === 'poss' ? `<div class="seg" role="group" aria-label="Wem gehört es?">${[[0, 'mein'], [1, 'dein'], [2, 'sein'], [3, 'ihr (sie)'], [4, 'unser'], [5, 'euer'], [6, 'ihr (Plural)']].map(([o, l]) => `<button type="button" data-own="${o}" aria-pressed="${(cp.np.own != null ? +cp.np.own : (F.subj.np ? -1 : F.subj.p === 7 ? 6 : F.subj.p)) === o}">${l}</button>`).join('')}</div>` : ''}
         <label class="tg"><input type="checkbox" id="cp-pl" ${cp.np.pl ? 'checked' : ''}> Plural</label>
         <button class="btn sm" type="button" data-a="cpdel">${IC.del} Entfernen</button></div>
       <div class="chips">${nouns.map(x => `<button class="chip" type="button" data-noun="${esc(x.key)}" aria-pressed="${cp.np.n === x.key}">${esc(x.fr)} <span class="muted">· ${esc(x.de)}</span></button>`).join('')}</div>`;
@@ -701,6 +702,7 @@ $('#stage').addEventListener('click', e => {
   }
   else if (d.kind) { F.comps[SEL.c].k = d.kind; }
   else if (d.det) { F.comps[SEL.c].np.det = d.det; }
+  else if (d.own !== undefined) { F.comps[SEL.c].np.own = +d.own; }
   else if (d.noun) { F.comps[SEL.c].np.n = d.noun; }
   else if (d.a === 'spk') { speak(frText(F), 'fr'); return; }
   else if (d.a === 'save') { savePhraseDialog(frText(F), deText(F)); return; }

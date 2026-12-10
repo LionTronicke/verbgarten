@@ -308,6 +308,10 @@ const nounOf = n => typeof n === 'string' ? (NOUNS[n] || { key: n, fr: n, g: 'm'
 /* ---------- Artikel ---------- */
 const FR_POSS = { m: ['mon', 'ton', 'son', 'notre', 'votre', 'leur'], f: ['ma', 'ta', 'sa', 'notre', 'votre', 'leur'], p: ['mes', 'tes', 'ses', 'nos', 'vos', 'leurs'] };
 const DE_POSS = ['mein', 'dein', 'sein', 'unser', 'euer', 'ihr'];
+// Besitzer als Personen-Index (0 je … 7 elles): eigener Besitzer am Nomen (np.own) oder sonst das Subjekt
+const possOwner = (np, ctx) => (np.own != null && PERS[np.own]) ? +np.own : (ctx.owner || 0);
+const frPossIdx = o => PERS[o].n;
+const dePossWord = o => o === 3 ? 'ihr' : DE_POSS[PERS[o].n];
 const CASES = { nom: 0, acc: 1, dat: 2 };
 const DEF = { m: ['der', 'den', 'dem'], f: ['die', 'die', 'der'], n: ['das', 'das', 'dem'], p: ['die', 'die', 'den'] };
 const DEM = { m: ['dieser', 'diesen', 'diesem'], f: ['diese', 'diese', 'dieser'], n: ['dieses', 'dieses', 'diesem'], p: ['diese', 'diese', 'diesen'] };
@@ -328,7 +332,7 @@ function frNP(np, ctx, prep) {
   else if (det === 'indef') d = pl ? 'des' : g === 'f' ? 'une' : 'un';
   else if (det === 'part') d = pl ? 'des' : v ? "de l'" : g === 'f' ? 'de la' : 'du';
   else if (det === 'dem') d = pl ? 'ces' : g === 'f' ? 'cette' : v ? 'cet' : 'ce';
-  else if (det === 'poss') { const o = ctx.owner; d = pl ? FR_POSS.p[o] : (g === 'f' && !v) ? FR_POSS.f[o] : FR_POSS.m[o]; }
+  else if (det === 'poss') { const o = frPossIdx(possOwner(np, ctx)); d = pl ? FR_POSS.p[o] : (g === 'f' && !v) ? FR_POSS.f[o] : FR_POSS.m[o]; }
   if (ctx.negDe && (det === 'indef' || det === 'part')) d = v ? "d'" : 'de';
   // Präposition + Artikel verschmelzen
   if (prep === 'à') {
@@ -354,7 +358,7 @@ function deNP(np, ctx, prep, cas) {
   if (det === 'def') d = DEF[gk][c];
   else if (det === 'dem') d = DEM[gk][c];
   else if (det === 'indef' || det === 'part') d = pl || det === 'part' ? '' : einWord('ein', gk, c);
-  else if (det === 'poss') d = einWord(DE_POSS[ctx.owner], gk, c);
+  else if (det === 'poss') d = einWord(dePossWord(possOwner(np, ctx)), gk, c);
   if (ctx.kein && (det === 'indef' || det === 'part')) d = einWord('kein', gk, c);
   const T = [];
   const CONTR = { 'in dem': 'im', 'in das': 'ins', 'zu dem': 'zum', 'zu der': 'zur', 'an dem': 'am', 'an das': 'ans', 'von dem': 'vom', 'bei dem': 'beim' };
@@ -513,7 +517,7 @@ function sentence(f) {
   const qopts = qwOptions(f);
   const q = mode === 3 ? (f.qcustom || QW.find(x => x.id === f.qw && qopts.includes(x)) || qopts[0]) : null;
   if (q && q.chain) f = Object.assign({}, f, { chain: q.chain });
-  const owner = f.subj.np ? 2 : n;
+  const owner = f.subj.np ? (nounOf(f.subj.np.n).g === 'f' && !f.subj.np.pl ? 3 : f.subj.np.pl ? 6 : 2) : p;
   // Komplemente (ohne vom Fragewort ersetztes)
   let dropped = false;
   const comps = (f.comps || []).map((cp, i) => ({ cp, i })).filter(({ cp }) => {
