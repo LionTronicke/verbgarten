@@ -289,7 +289,17 @@ function chunks(text) {
   if (cur.trim()) out.push(cur);
   return out;
 }
-let warnedNoFr = false;
+let warnedNoFr = false, silentUnlock = false;
+// iOS gibt die Sprachausgabe erst frei, wenn einmal direkt bei einer Berührung gesprochen wurde.
+if ('speechSynthesis' in window) {
+  const unlock = () => {
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; silentUnlock = true; u.onend = u.onerror = () => { silentUnlock = false; }; speechSynthesis.speak(u); } catch (e) { }
+    loadVoices();
+    ['touchend', 'pointerup', 'keydown'].forEach(t => document.removeEventListener(t, unlock, true));
+  };
+  ['touchend', 'pointerup', 'keydown'].forEach(t => document.addEventListener(t, unlock, true));
+  loadVoices();
+}
 /* Sprechtempo: gilt für alle Profile auf diesem Gerät */
 const RATE_KEY = 'vg-rate-v1';
 function speechRate() { const r = parseFloat(localStorage.getItem(RATE_KEY)); return r >= .4 && r <= 1.6 ? r : .9; }
@@ -301,22 +311,33 @@ async function speak(text, lang, opts) {
   text = String(text || '').trim(); if (!text) return;
   if (lang === 'fr' && !opts.word) SayBar.show(text);
   if ('speechSynthesis' in window) {
-    const v = pickVoice(await loadVoices(), lang);
-    if (v) {
-      speechSynthesis.cancel();
+    // WICHTIG fürs iPhone (Safari, DuckDuckGo … alle nutzen WebKit): speak() muss direkt im Tipp passieren,
+    // ohne vorher zu warten – sonst bleibt es stumm. Darum Stimmen nur synchron abfragen.
+    const all = speechSynthesis.getVoices();
+    if (!all.length) loadVoices(); // für das nächste Mal
+    const v = pickVoice(all, lang);
+    // Keine Stimmenliste (passiert auf iOS) → trotzdem sprechen, das System wählt per Sprachcode
+    const blind = !v && !all.length && !CAP.tts;
+    if (v || blind) {
+      const ss = speechSynthesis;
+      if ((ss.speaking || ss.pending) && !silentUnlock) ss.cancel(); // das stumme Entsperren nicht abbrechen (WebKit verschluckt sonst den Satz)
+      if (ss.paused) ss.resume();
       const rate = speechRate();
       // Wort für Wort: jedes Wort einzeln, mit kleiner Pause dazwischen
       const parts = opts.words || chunks(text);
       let off = 0;
       parts.forEach((t, i) => {
-        const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = rate;
+        const u = new SpeechSynthesisUtterance(t);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (lang === 'fr' ? 'fr-FR' : 'de-DE'); u.rate = rate;
         const base = off; off += t.length;
         if (opts.words) { u.onstart = () => SayBar.mark(i); if (i === parts.length - 1) u.onend = () => SayBar.mark(-1); }
         else if (!opts.word) {
           u.onboundary = e => { if (e.name === 'word' || e.name === undefined) SayBar.markChar(base + e.charIndex); };
           if (i === parts.length - 1) u.onend = () => SayBar.mark(-1);
         }
-        speechSynthesis.speak(u);
+        u.onerror = e => { if (e.error && e.error !== 'interrupted' && e.error !== 'canceled') console.warn('Vorlesen:', e.error); };
+        ss.speak(u);
       });
       return;
     }
