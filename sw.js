@@ -1,5 +1,5 @@
 /* Verbgarten – Offline-Speicher. Immer zuerst aus dem Netz (damit Updates sofort ankommen), sonst aus dem Cache. */
-const CACHE = 'verbgarten-v11';
+const CACHE = 'verbgarten-v12';
 const FILES = ['./', './index.html', './engine.js', './data.js', './app.js', './basics.js', './quiz.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

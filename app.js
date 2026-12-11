@@ -512,6 +512,7 @@ const EXAMPLES = [
   { de: 'Gehst du mit deinem Freund ins Kino?', f: { subj: { p: 1 }, verb: 'aller', comps: [{ k: 'dir', np: { n: 'cinéma', det: 'def' } }, { k: 'with', np: { n: 'ami', det: 'poss' } }], tense: 'pres', mode: 2 } }
 ];
 let F = JSON.parse(JSON.stringify(EXAMPLES[0].f));
+let NOSTAGE = false; // true, wenn die letzte Übersetzung keinen umbaubaren Satz hatte
 let SEL = null;
 let lastRes = null;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -520,7 +521,7 @@ const deText = f => VG.toText(VG.sentence(f).de, 'de');
 
 // Beispielsätze werden nicht mehr als Knöpfe gezeigt; ohne Key funktionieren sie aber weiterhin beim Eintippen
 function useExample(ex) {
-  F = clone(ex.f); SEL = null; $('#tr-in').value = ex.de;
+  F = clone(ex.f); SEL = null; NOSTAGE = false; $('#tr-in').value = ex.de;
   showResult({ src: ex.de, fr: frText(F), de: ex.de, from: 'de', local: true });
   renderTranslator();
 }
@@ -577,10 +578,10 @@ async function translate(text) {
         const nf = normFrame(r.frame);
         fixOwners(nf, res);
         VG.sentence(nf); VG.cell(nf, 0, 'pc');
-        F = nf; SEL = null;
+        F = nf; SEL = null; NOSTAGE = false;
         if (norm(frText(F)) !== norm(res.fr)) res.note = (res.note ? res.note + ' ' : '') + 'Der Baukasten unten zeigt den Kernsatz.';
-      } catch (e) { console.warn('frame', e); res.note = (res.note ? res.note + ' ' : '') + 'Diesen Satz konnte der Baukasten nicht zerlegen.'; }
-    } else res.note = (res.note ? res.note + ' ' : '') + 'Feste Wendung ohne Verb – nichts zum Umbauen.';
+      } catch (e) { console.warn('frame', e); NOSTAGE = true; res.note = (res.note ? res.note + ' ' : '') + 'Diesen Satz konnte der Baukasten nicht zerlegen.'; }
+    } else NOSTAGE = true, res.note = (res.note ? res.note + ' ' : '') + 'Feste Wendung ohne Verb – nichts zum Umbauen.';
     showResult(res);
     // Verlauf
     const id = 'h_' + hash(norm(text)), old = Store.items.get(id);
@@ -638,6 +639,7 @@ const PERS_LBL = VG.PERS.map(p => p.fr + ' · ' + p.de);
 function verbLabel(v) { const V = VG.verbOf(v); return typeof v === 'string' ? V.id + ' · ' + V.de : (v.id || v.fr.inf) + ' · ' + v.de.inf; }
 function renderStage() {
   const st = $('#stage');
+  st.hidden = NOSTAGE; if (NOSTAGE) return;
   let r;
   try { r = VG.sentence(F); } catch (e) { console.error(e); F = clone(EXAMPLES[0].f); r = VG.sentence(F); }
   const isSel = c => t => (WH.open && (t.c === 'S' || /^(fin|aux|vf|refl)$/.test(t.r))) || SEL && ((SEL.t === 'subj' && t.c === 'S') || (SEL.t === 'verb' && /^(fin|aux|vf|vf2|refl)$/.test(t.r)) || (SEL.t === 'comp' && t.c === SEL.c));
@@ -947,7 +949,7 @@ document.addEventListener('pointerdown', e => {
   closeWheel();
 });
 window.addEventListener('resize', () => { if (WH.open) placeWheel(); });
-function renderTranslator() { renderStage(); if (WH.open) renderWheel(); }
+function renderTranslator() { if (NOSTAGE && WH.open) closeWheel(); renderStage(); if (WH.open) renderWheel(); }
 
 /* =========================================================
    2 · SPRACHBÄUME
@@ -1120,7 +1122,7 @@ function renderTreeDetail() {
     else if (d.a === 'save') savePhraseDialog(main.fr, main.de);
     else if (d.a === 'open') {
       const f = clone(main.f); if (f.mode === 3) { f.mode = 1; f.comps = leafFrame(s, b, TS.p, tense, 1).comps; f.chain = leafFrame(s, b, TS.p, tense, 1).chain; } f.qcustom = null;
-      F = f; SEL = null; $('#tr-in').value = main.de; showResult({ src: main.de, fr: frText(F), de: deText(F), from: 'de', local: true }); renderTranslator(); location.hash = 'uebersetzer';
+      F = f; SEL = null; NOSTAGE = false; $('#tr-in').value = main.de; showResult({ src: main.de, fr: frText(F), de: deText(F), from: 'de', local: true }); renderTranslator(); location.hash = 'uebersetzer';
     }
     else if (d.a === 'addb') {
       const fr = $('#nb-fr').value.trim(), de = $('#nb-de').value.trim();
