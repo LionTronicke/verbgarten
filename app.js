@@ -575,6 +575,7 @@ async function translate(text) {
     if (r.frame) {
       try {
         const nf = normFrame(r.frame);
+        fixOwners(nf, res);
         VG.sentence(nf); VG.cell(nf, 0, 'pc');
         F = nf; SEL = null;
         if (norm(frText(F)) !== norm(res.fr)) res.note = (res.note ? res.note + ' ' : '') + 'Der Baukasten unten zeigt den Kernsatz.';
@@ -587,6 +588,27 @@ async function translate(text) {
     renderTranslator();
   } catch (e) { console.warn('translate', e); const el = $('#tr-res'); el.hidden = false; el.innerHTML = `<div class="small" style="color:#e8a0a0">${esc(askErr(e))}</div>`; }
   finally { clearInterval(tick); btn.disabled = false; btn.textContent = 'Übersetzen'; }
+}
+// Besitzer (mein/dein/…) aus der fertigen Übersetzung ablesen – Gemini lässt "own" oft weg.
+const FR_POSS = { mon: 0, ma: 0, mes: 0, ton: 1, ta: 1, tes: 1, son: 2, sa: 2, ses: 2, notre: 4, nos: 4, votre: 5, vos: 5, leur: 6, leurs: 6 };
+function fixOwners(f, res) {
+  const lc = x => String(x || '').toLowerCase().replace(/’/g, "'");
+  const frT = lc(res.fr), deT = lc(res.de) + ' ' + lc(res.src);
+  const esc2 = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const nps = [f.subj.np, ...f.comps.map(c => c.np)].filter(np => np && np.n && np.det === 'poss');
+  nps.forEach(np => {
+    const n = VG.nounOf(np.n);
+    const forms = [n.fr, n.frPl].filter(Boolean).map(w => esc2(lc(w)));
+    const m = forms.length && frT.match(new RegExp("(?<![\\p{L}])(mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leurs?)\\s+(?:[\\p{L}'-]+\\s+)?(?:" + forms.join('|') + ")(?![\\p{L}])", 'u'));
+    if (!m) return;
+    let o = FR_POSS[m[1]];
+    if (o === 2) {
+      const dn = [n.de, n.dePl].filter(Boolean).map(w => esc2(lc(w)));
+      const ihr = dn.length && new RegExp('(?<![\\p{L}])ihr(e|en|em|er|es)?\\s+(?:\\S+\\s+)?(?:' + dn.join('|') + ')(?![\\p{L}])', 'u').test(deT);
+      o = ihr || +np.own === 3 ? 3 : 2;
+    }
+    np.own = o;
+  });
 }
 function normFrame(r) {
   const f = {};
